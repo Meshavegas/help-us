@@ -11,6 +11,12 @@ import { useToast } from "@/hooks/use-toast"
 import { DataTableFetcher, TableAction } from "@/components/ui/data-table-fetcher"
 import { useAuthedFetcher } from "@/hooks/use-authed-fetcher"
 import { SidePanel } from "@/components/ui/side-panel"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 
 interface User {
   id: number
@@ -115,24 +121,100 @@ export function UserManagement() {
           </div>
         </div>
 
-        <DataTableFetcher
-          url={`${apiUrl}/api/v1/users`}
-          columns={columns}
-          actions={actions}
-          refreshInterval={30000}
-          fetcher={authedFetcher}
-          maxHeight={500}
-          getRowId={(u) => u.id}
-          processData={(rows) => {
-            const filtered = rows?.filter(
-              (user) =>
-                user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                user.email.toLowerCase().includes(searchTerm.toLowerCase()),
-            )
-            setFilteredCount(filtered.length)
-            return filtered
-          }}
-        />
+        {/* Tabs */}
+        <Tabs defaultValue="all" className="w-full">
+          <TabsList className="mb-4">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="administrator">Administrators</TabsTrigger>
+            <TabsTrigger value="enseignant">Teachers</TabsTrigger>
+            <TabsTrigger value="famille">Families</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all">
+            <DataTableFetcher
+              url={`${apiUrl}/api/v1/users`}
+              columns={columns}
+              actions={actions}
+              refreshInterval={30000}
+              fetcher={authedFetcher}
+              maxHeight={500}
+              getRowId={(u) => u.id}
+              processData={(rows) => {
+                const filtered = rows?.filter(
+                  (user) =>
+                    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    user.email.toLowerCase().includes(searchTerm.toLowerCase()),
+                )
+                setFilteredCount(filtered.length)
+                return filtered
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="administrator">
+            <DataTableFetcher
+              url={`${apiUrl}/api/v1/users`}
+              columns={columns}
+              actions={actions}
+              refreshInterval={30000}
+              fetcher={authedFetcher}
+              maxHeight={500}
+              getRowId={(u) => u.id}
+              processData={(rows) => {
+                const filtered = rows?.filter(
+                  (user) =>
+                    user.role === "administrator" &&
+                    (user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                      user.email.toLowerCase().includes(searchTerm.toLowerCase())),
+                )
+                setFilteredCount(filtered.length)
+                return filtered
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="enseignant">
+            <DataTableFetcher
+              url={`${apiUrl}/api/v1/enseignants`}
+              columns={columns}
+              actions={actions}
+              refreshInterval={30000}
+              fetcher={authedFetcher}
+              maxHeight={500}
+              getRowId={(u) => u.id}
+              processData={(rows) => {
+                const filtered = rows?.filter(
+                  (user) =>
+                    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    user.email.toLowerCase().includes(searchTerm.toLowerCase()),
+                )
+                setFilteredCount(filtered.length)
+                return filtered
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="famille">
+            <DataTableFetcher
+              url={`${apiUrl}/api/v1/familles`}
+              columns={columns}
+              actions={actions}
+              refreshInterval={30000}
+              fetcher={authedFetcher}
+              maxHeight={500}
+              getRowId={(u) => u.id}
+              processData={(rows) => {
+                const filtered = rows?.filter(
+                  (user) =>
+                    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    user.email.toLowerCase().includes(searchTerm.toLowerCase()),
+                )
+                setFilteredCount(filtered.length)
+                return filtered
+              }}
+            />
+          </TabsContent>
+        </Tabs>
 
         {/* SidePanel for details using schema */}
         <SidePanel<User>

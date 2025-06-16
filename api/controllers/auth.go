@@ -149,7 +149,7 @@ func Login(c *gin.Context) {
 
 	// Rechercher l'utilisateur par email
 	var user models.User
-	err := database.DB.Where("email = ?", req.Email).First(&user).Error
+	err := database.DB.Where("email = ?", req.Email).Preload("Enseignant").Preload("Famille").First(&user).Error
 	if err != nil {
 		fmt.Println("Error finding user:", err)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Email ou mot de passe incorrect"})
@@ -204,7 +204,7 @@ func GetProfile(c *gin.Context) {
 	}
 
 	var user models.User
-	if err := database.DB.First(&user, userID).Error; err != nil {
+	if err := database.DB.Preload("Enseignant").Preload("Famille").First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Utilisateur non trouvé"})
 		return
 	}

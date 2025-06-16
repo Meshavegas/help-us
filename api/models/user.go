@@ -45,6 +45,7 @@ type Famille struct {
 	Missions []Mission `json:"missions,omitempty" gorm:"foreignKey:FamilleID"`
 	Courses  []Course  `json:"courses,omitempty" gorm:"foreignKey:FamilleID"`
 	Options  []Option  `json:"options,omitempty" gorm:"foreignKey:FamilleID"`
+	Students []Student `json:"students,omitempty" gorm:"foreignKey:FamilyID"`
 }
 
 // Enseignant model - inherits from User

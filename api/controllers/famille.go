@@ -65,7 +65,7 @@ func GetFamilleByID(c *gin.Context) {
 	}
 
 	var user models.User
-	if err := database.DB.First(&user, id).Error; err != nil || user.Role != models.RoleFamille {
+	if err := database.DB.Preload("Famille").Preload("Famille.Students").First(&user, id).Error; err != nil || user.Role != models.RoleFamille {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Famille non trouvée"})
 		return
 	}
@@ -219,7 +219,7 @@ func GetFamilleTeachers(c *gin.Context) {
 func GetFamilleMissions(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 32)
 	var missions []models.Mission
-	database.DB.Where("famille_id = ?", id).Find(&missions)
+	database.DB.Where("famille_id = ?", id).Preload("Mission").Find(&missions)
 	c.JSON(http.StatusOK, missions)
 }
 

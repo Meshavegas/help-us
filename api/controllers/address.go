@@ -5,12 +5,21 @@ import (
 	"api/models"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
 type AddressResponse struct {
-	models.Address
+	ID         uint      `json:"id"`
+	Street     string    `json:"street"`
+	City       string    `json:"city"`
+	PostalCode string    `json:"postal_code"`
+	Country    string    `json:"country"`
+	Latitude   float64   `json:"latitude"`
+	Longitude  float64   `json:"longitude"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 // ListAddresses godoc
@@ -20,7 +29,7 @@ type AddressResponse struct {
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Success      200  {array}   models.Address
+// @Success      200  {array}   AddressResponse
 // @Failure      500  {object}  map[string]interface{}
 // @Router       /addresses [get]
 func ListAddresses(c *gin.Context) {
@@ -28,6 +37,22 @@ func ListAddresses(c *gin.Context) {
 	if err := database.DB.Find(&addresses).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la récupération des adresses"})
 		return
+	}
+
+	// Build response without relations
+	responses := make([]AddressResponse, len(addresses))
+	for i, addr := range addresses {
+		responses[i] = AddressResponse{
+			ID:         addr.ID,
+			Street:     addr.Street,
+			City:       addr.City,
+			PostalCode: addr.PostalCode,
+			Country:    addr.Country,
+			Latitude:   addr.Latitude,
+			Longitude:  addr.Longitude,
+			CreatedAt:  addr.CreatedAt,
+			UpdatedAt:  addr.UpdatedAt,
+		}
 	}
 	c.JSON(http.StatusOK, addresses)
 }
@@ -55,7 +80,8 @@ func GetAddressByID(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Adresse non trouvée"})
 		return
 	}
-	c.JSON(http.StatusOK, AddressResponse{Address: address})
+
+	c.JSON(http.StatusOK, address)
 }
 
 // CreateAddress godoc
@@ -88,7 +114,18 @@ func CreateAddress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la création de l'adresse"})
 		return
 	}
-	c.JSON(http.StatusCreated, AddressResponse{Address: address})
+	resp := AddressResponse{
+		ID:         address.ID,
+		Street:     address.Street,
+		City:       address.City,
+		PostalCode: address.PostalCode,
+		Country:    address.Country,
+		Latitude:   address.Latitude,
+		Longitude:  address.Longitude,
+		CreatedAt:  address.CreatedAt,
+		UpdatedAt:  address.UpdatedAt,
+	}
+	c.JSON(http.StatusCreated, resp)
 }
 
 // UpdateAddress godoc
@@ -139,7 +176,19 @@ func UpdateAddress(c *gin.Context) {
 		address.Longitude = req.Longitude
 	}
 	database.DB.Save(&address)
-	c.JSON(http.StatusOK, AddressResponse{Address: address})
+
+	resp := AddressResponse{
+		ID:         address.ID,
+		Street:     address.Street,
+		City:       address.City,
+		PostalCode: address.PostalCode,
+		Country:    address.Country,
+		Latitude:   address.Latitude,
+		Longitude:  address.Longitude,
+		CreatedAt:  address.CreatedAt,
+		UpdatedAt:  address.UpdatedAt,
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 // DeleteAddress godoc

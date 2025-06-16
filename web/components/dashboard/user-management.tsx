@@ -17,6 +17,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
+import { DynamicForm, FieldType, FormField } from "@/components/ui/dynamic-form"
+import * as z from "zod"
+import useSWR, { mutate as swrMutate } from "swr"
 
 interface User {
   id: number
@@ -99,10 +102,118 @@ export function UserManagement() {
             <CardTitle>Users</CardTitle>
             <CardDescription>Manage user accounts and permissions</CardDescription>
           </div>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Add User
-          </Button>
+          <SidePanel
+            title="Create user"
+            trigger={
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> Add User
+              </Button>
+            }
+            side="right"
+            render={({ close }) => {
+              const schema = z.object({
+                username: z.string().min(3),
+                email: z.string().email(),
+                password: z.string().min(6),
+                phone_number: z.string().optional(),
+                role: z.enum(["famille", "enseignant", "administrator"]),
+                family_name: z.string().optional(),
+                specialization: z.string().optional(),
+                qualifications: z.string().optional(),
+              })
+
+              const fields: FormField[] = [
+                { name: "username", label: "Username", type: "text" },
+                { name: "email", label: "Email", type: "email" },
+                { name: "password", label: "Password", type: "password" },
+                { name: "phone_number", label: "Phone", type: "text" },
+                {
+                  name: "role",
+                  label: "Role",
+                  type: "select",
+                  options: [
+                    { value: "famille", label: "Family" },
+                    { value: "enseignant", label: "Teacher" },
+                    { value: "administrator", label: "Administrator" },
+                  ],
+                },
+                {
+                  name: "family_name",
+                  label: "Family name",
+                  type: "text",
+                  conditional: (v) => v.role === "famille",
+                },
+                {
+                  name: "specialization",
+                  label: "Specialization",
+                  type: "text",
+                  conditional: (v) => v.role === "enseignant",
+                },
+                {
+                  name: "qualifications",
+                  label: "Qualifications",
+                  type: "text",
+                  conditional: (v) => v.role === "enseignant",
+                },
+              ]
+
+              return (
+                <DynamicForm
+                  schema={schema}
+                  fields={fields}
+                  endpoint="__dynamic__" // replaced in transform
+                  transform={(vals) => {
+                    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
+                    let endpoint = ""
+                    let payload: any = {}
+                    switch (vals.role) {
+                      case "famille":
+                        endpoint = `${apiUrl}/api/v1/familles`
+                        payload = {
+                          username: vals.username,
+                          email: vals.email,
+                          password: vals.password,
+                          phone_number: vals.phone_number,
+                          family_name: vals.family_name,
+                        }
+                        break
+                      case "enseignant":
+                        endpoint = `${apiUrl}/api/v1/enseignants`
+                        payload = {
+                          username: vals.username,
+                          email: vals.email,
+                          password: vals.password,
+                          phone_number: vals.phone_number,
+                          specialization: vals.specialization,
+                          qualifications: vals.qualifications,
+                        }
+                        break
+                      default:
+                        endpoint = `${apiUrl}/api/v1/users`
+                        payload = {
+                          username: vals.username,
+                          email: vals.email,
+                          password: vals.password,
+                          phone_number: vals.phone_number,
+                          role: "administrator",
+                        }
+                    }
+                    ;(payload as any).__endpoint = endpoint
+                    return payload
+                  }}
+                  method="POST"
+                  onSuccess={() => {
+                    // refresh lists
+                    swrMutate(`${apiUrl}/api/v1/users`)
+                    swrMutate(`${apiUrl}/api/v1/enseignants`)
+                    swrMutate(`${apiUrl}/api/v1/familles`)
+                    close()
+                  }}
+                  submitLabel="Create"
+                />
+              )
+            }}
+          />
         </div>
       </CardHeader>
       <CardContent>

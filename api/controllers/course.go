@@ -5,13 +5,37 @@ import (
 	"api/models"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
+type FamilleSummary struct {
+	ID         uint   `json:"id"`
+	FamilyName string `json:"family_name"`
+}
+
+type EnseignantSummary struct {
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+}
+
+type MissionSummary struct {
+	ID          uint                 `json:"id"`
+	Description string               `json:"description"`
+	Status      models.MissionStatus `json:"status"`
+}
+
 type CourseResponse struct {
-	models.Course
-	Payments []models.Payment `json:"payments,omitempty"`
+	ID            uint                `json:"id"`
+	ScheduledTime time.Time           `json:"scheduled_time"`
+	Duration      int                 `json:"duration"`
+	Location      string              `json:"location"`
+	Status        models.CourseStatus `json:"status"`
+	Address       AddressResponse     `json:"address"`
+	Famille       FamilleSummary      `json:"famille"`
+	Enseignant    EnseignantSummary   `json:"enseignant"`
+	Mission       MissionSummary      `json:"mission"`
 }
 
 // ListCourses godoc
@@ -44,13 +68,13 @@ func ListCourses(c *gin.Context) {
 	if missionID := c.Query("mission_id"); missionID != "" {
 		query = query.Where("mission_id = ?", missionID)
 	}
-	if err := query.Preload("Payments").Find(&courses).Error; err != nil {
+	if err := query.Preload("Address").Preload("Mission").Preload("Enseignant.User").Preload("Famille").Find(&courses).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la récupération des cours"})
 		return
 	}
 	var resp []CourseResponse
 	for _, course := range courses {
-		resp = append(resp, CourseResponse{Course: course, Payments: course.Payments})
+		resp = append(resp, buildCourseResponse(course))
 	}
 	c.JSON(http.StatusOK, resp)
 }
@@ -74,11 +98,11 @@ func GetCourseByID(c *gin.Context) {
 		return
 	}
 	var course models.Course
-	if err := database.DB.Preload("Payments").Preload("Address").Preload("Enseignant").Preload("Famille").Preload("Mission").First(&course, courseID).Error; err != nil {
+	if err := database.DB.Preload("Address").Preload("Mission").Preload("Enseignant.User").Preload("Famille").First(&course, courseID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Cours non trouvé"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course, Payments: course.Payments})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // CreateCourse godoc
@@ -120,7 +144,7 @@ func CreateCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la création du cours"})
 		return
 	}
-	c.JSON(http.StatusCreated, CourseResponse{Course: course})
+	c.JSON(http.StatusCreated, buildCourseResponse(course))
 }
 
 // UpdateCourse godoc
@@ -168,7 +192,7 @@ func UpdateCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la mise à jour du cours"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // DeleteCourse godoc
@@ -225,7 +249,7 @@ func ScheduleCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la planification du cours"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // CancelCourse godoc
@@ -256,7 +280,7 @@ func CancelCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de l'annulation du cours"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // CompleteCourse godoc
@@ -287,7 +311,7 @@ func CompleteCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la validation du cours"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // DeclareCourse godoc
@@ -328,7 +352,7 @@ func DeclareCourse(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur lors de la déclaration du cours"})
 		return
 	}
-	c.JSON(http.StatusOK, CourseResponse{Course: course})
+	c.JSON(http.StatusOK, buildCourseResponse(course))
 }
 
 // GetCoursePayments godoc
@@ -355,4 +379,52 @@ func GetCoursePayments(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, payments)
+}
+
+func buildCourseResponse(course models.Course) CourseResponse {
+	// Adresse
+	addrResp := AddressResponse{}
+	if course.Address.ID != 0 {
+		addrResp = AddressResponse{
+			ID:         course.Address.ID,
+			Street:     course.Address.Street,
+			City:       course.Address.City,
+			PostalCode: course.Address.PostalCode,
+			Country:    course.Address.Country,
+			Latitude:   course.Address.Latitude,
+			Longitude:  course.Address.Longitude,
+			CreatedAt:  course.Address.CreatedAt,
+			UpdatedAt:  course.Address.UpdatedAt,
+		}
+	}
+
+	// Famille
+	fam := FamilleSummary{}
+	if course.Famille.UserID != 0 {
+		fam = FamilleSummary{ID: course.Famille.UserID, FamilyName: course.Famille.FamilyName}
+	}
+
+	// Enseignant
+	ens := EnseignantSummary{}
+	if course.Enseignant.UserID != 0 {
+		ens = EnseignantSummary{ID: course.Enseignant.UserID, Username: course.Enseignant.User.Username}
+	}
+
+	// Mission
+	mis := MissionSummary{}
+	if course.Mission.ID != 0 {
+		mis = MissionSummary{ID: course.Mission.ID, Description: course.Mission.Description, Status: course.Mission.Status}
+	}
+
+	return CourseResponse{
+		ID:            course.ID,
+		ScheduledTime: course.ScheduledTime,
+		Duration:      course.Duration,
+		Location:      course.Location,
+		Status:        course.Status,
+		Address:       addrResp,
+		Famille:       fam,
+		Enseignant:    ens,
+		Mission:       mis,
+	}
 }

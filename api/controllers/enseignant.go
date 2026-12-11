@@ -71,13 +71,7 @@ func GetEnseignantByID(c *gin.Context) {
 	}
 
 	var prof models.Enseignant
-	database.DB.Where("user_id = ?", user.ID).First(&prof)
-
-	// relations
-	database.DB.Where("enseignant_id = ?", user.ID).Find(&prof.Missions)
-	database.DB.Where("enseignant_id = ?", user.ID).Find(&prof.Courses)
-	database.DB.Where("enseignant_id = ?", user.ID).Find(&prof.Reports)
-	database.DB.Where("enseignant_id = ?", user.ID).Find(&prof.Options)
+	database.DB.Where("user_id = ?", user.ID).Preload("Missions").Preload("Courses").Preload("Reports").Preload("Options").First(&prof)
 
 	c.JSON(http.StatusOK, EnseignantResponse{User: user, Enseignant: prof, Missions: prof.Missions, Courses: prof.Courses, Reports: prof.Reports, Options: prof.Options})
 }

@@ -41,7 +41,7 @@ type Famille struct {
 	FamilyName string `json:"family_name"`
 
 	// Relationships
-	User     User      `json:"user" gorm:"foreignKey:UserID"`
+	User     User      `json:"-" gorm:"foreignKey:UserID"`
 	Missions []Mission `json:"missions,omitempty" gorm:"foreignKey:FamilleID"`
 	Courses  []Course  `json:"courses,omitempty" gorm:"foreignKey:FamilleID"`
 	Options  []Option  `json:"options,omitempty" gorm:"foreignKey:FamilleID"`
@@ -55,7 +55,7 @@ type Enseignant struct {
 	Qualifications string `json:"qualifications"`
 
 	// Relationships
-	User     User      `json:"user" gorm:"foreignKey:UserID"`
+	User     User      `json:"-" gorm:"foreignKey:UserID"`
 	Missions []Mission `json:"missions,omitempty" gorm:"foreignKey:EnseignantID"`
 	Courses  []Course  `json:"courses,omitempty" gorm:"foreignKey:EnseignantID"`
 	Reports  []Report  `json:"reports,omitempty" gorm:"foreignKey:EnseignantID"`
